@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>모둠별 평균 구하기 – 학생 활동</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#ffffff;--ink:#1b1e2a;--mute:#5b6072;--line:#e3e5ec;--card:#f5f7fb;--s:#e4572e;--sL:#fde3da;--v:#2f80ed;--vL:#dbe9fd;--n:#f5b301;--nL:#fff2c4;--nT:#8a6400;--ok:#13a36b;--bad:#d6334a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.6 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Jua,"Noto Sans KR",sans-serif;font-weight:400;line-height:1.2;margin:0 0 .4em;text-wrap:balance}
+h1{font-size:clamp(34px,6vw,52px)}h2{font-size:clamp(26px,4.5vw,36px)}h3{font-size:24px}
+header{background:var(--s);color:#fff;padding:12px max(4vw,16px);display:flex;align-items:center;gap:14px;position:sticky;top:0;z-index:3}
+header b{font:400 22px Jua;white-space:nowrap}
+.prog{flex:1;height:14px;background:rgba(255,255,255,.3);border-radius:99px;overflow:hidden}
+.prog i{display:block;height:100%;background:#ffc83d;width:0;transition:width .4s}
+header span{font-weight:700;white-space:nowrap}
+main{max-width:860px;margin:0 auto;padding:24px max(4vw,16px) 120px}
+.stage{display:none}.stage.on{display:block;animation:up .35s ease-out}
+@keyframes up{from{opacity:0;transform:translateY(12px)}}
+.v,.n,.s{display:inline-block;padding:.05em .45em;border-radius:.4em;font-weight:900;white-space:nowrap}
+.v{background:var(--vL);color:var(--v)}.n{background:var(--nL);color:var(--nT)}.s{background:var(--sL);color:var(--s)}
+button{font:700 19px "Noto Sans KR";min-height:52px;padding:8px 22px;border-radius:14px;border:2px solid var(--ink);background:#fff;color:var(--ink);cursor:pointer;touch-action:manipulation}
+button.go{background:var(--ink);color:#fff}
+button:disabled{opacity:.35;cursor:not-allowed}
+button:focus-visible,input:focus-visible{outline:3px solid var(--v);outline-offset:2px}
+input{font:700 24px "Noto Sans KR";width:4em;min-height:54px;text-align:center;border:2px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)}
+input.wide{width:100%;max-width:320px;text-align:left;padding:0 14px}
+table{border-collapse:collapse;font-size:clamp(16px,2.6vw,20px);margin:8px 0 14px}
+th,td{border:2px solid var(--line);padding:8px 12px;text-align:center}
+th{background:var(--card)}
+td.hl{outline:4px solid var(--s);outline-offset:-4px;animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{outline-color:transparent}}
+.scroll{overflow-x:auto}
+.box{background:var(--card);border-radius:18px;padding:18px 20px;margin:14px 0}
+.msg{min-height:1.6em;font-weight:700;margin:10px 0 0}.msg.ok{color:var(--ok)}.msg.bad{color:var(--bad)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.next{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.95);border-top:1px solid var(--line);padding:12px;display:flex;justify-content:center;z-index:3}
+.next button{min-width:220px}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px}
+.term{border-radius:16px;padding:14px 16px;border-top:7px solid}.term b{font:400 24px Jua;display:block}
+.t1{background:var(--vL);border-color:var(--v)}.t2{background:var(--nL);border-color:var(--n)}.t3{background:var(--sL);border-color:var(--s)}
+.fold{display:flex;gap:10px;flex-wrap:wrap;min-height:100px;margin:14px 0}
+.chip{width:80px;border-radius:14px;background:var(--vL);color:var(--v);display:grid;place-items:center;font:400 34px Jua;padding:6px 0;transition:transform .4s,opacity .4s}
+.chip small{font:700 13px "Noto Sans KR";color:var(--mute)}
+.folded .chip{display:none}
+.sumcard{display:none;border-radius:14px;padding:12px 20px;background:var(--sL);color:var(--s);font:400 32px Jua;align-items:center;gap:16px;flex-wrap:wrap}
+.folded .sumcard{display:flex}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.tabs button[aria-pressed=true]{background:var(--ink);color:#fff}
+.bars{display:flex;align-items:flex-end;gap:12px;height:220px;padding:0 6px;border-bottom:3px solid var(--ink);position:relative}
+.bar{flex:1;max-width:96px;background:var(--v);border-radius:10px 10px 0 0;display:flex;justify-content:center;padding-top:6px;color:#fff;font:400 26px Jua;transition:height .7s cubic-bezier(.3,.7,.3,1)}
+.avgline{position:absolute;left:0;right:0;border-top:3px dashed var(--s)}
+.qopts{display:flex;flex-wrap:wrap;gap:10px}
+.qopts button.v,.qopts button.n,.qopts button.s{border:2px solid currentColor}
+.crow{background:var(--card);border-radius:16px;padding:14px 16px;margin:10px 0}
+.crow b{font:400 24px Jua;display:block;margin-bottom:6px}
+.res{border-radius:22px;background:var(--s);color:#fff;padding:24px;text-align:center}
+.res .score{font:400 clamp(56px,14vw,96px)/1 Jua}
+.rlist{list-style:none;padding:0;margin:14px 0;display:grid;gap:8px}
+.rlist li{background:var(--card);border-radius:12px;padding:10px 16px;display:flex;justify-content:space-between;gap:10px;font-weight:700}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header><b>모둠별 평균</b><div class="prog"><i id="bar"></i></div><span id="who"></span></header>
+<main>
+
+<section class="stage" data-s="0">
+ <h1>접힌 기록을 펼쳐 보자!</h1>
+ <p>오늘의 배움질문: <b>표에서 자룟값의 합과 자료의 수를 찾아 모둠별 평균을 구할 수 있을까?</b></p>
+ <div class="box">
+  <p style="margin-top:0">번호와 이름을 써 주세요.</p>
+  <div class="row"><input id="num" inputmode="numeric" placeholder="번호" aria-label="번호"><input id="name" class="wide" placeholder="이름" aria-label="이름" style="max-width:220px"></div>
+  <p class="msg bad" id="nameMsg"></p>
+ </div>
+</section>
+
+<section class="stage" data-s="1">
+ <h2>1. 세 가지 수를 색으로 구별해요</h2>
+ <div class="terms">
+  <div class="term t1"><b>자룟값</b>자료 하나하나의 값<br>예) 1회 18, 2회 24</div>
+  <div class="term t2"><b>자료의 수</b>자룟값이 모두 몇 개인지<br>예) 경기 수 4번</div>
+  <div class="term t3"><b>자룟값의 합</b>자룟값을 모두 더한 것<br>예) 총합 80회</div>
+ </div>
+ <div class="box"><b>평균 = <span class="s">자룟값의 합</span> ÷ <span class="n">자료의 수</span></b></div>
+ <h3>윤우의 줄넘기 기록의 총합을 구해 보세요</h3>
+ <div class="fold" id="fold">
+  <div class="chip">18<small>1회</small></div><div class="chip">24<small>2회</small></div><div class="chip">21<small>3회</small></div><div class="chip">17<small>4회</small></div>
+  <div class="sumcard">총합 80회 <span class="n" style="font-size:24px">경기 수 4번</span></div>
+ </div>
+ <div class="row"><b style="font-size:22px">18 + 24 + 21 + 17 =</b><input id="sumIn" inputmode="numeric" aria-label="기록의 총합"> 회 <button class="go" id="sumBtn">확인</button><button id="foldBtn" hidden>다시 펼쳐 보기</button></div>
+ <p class="msg" id="foldMsg">지금은 <span class="v">자룟값</span> 4개가 하나하나 보여요. 모두 더하면 얼마일까요?</p>
+</section>
+
+<section class="stage" data-s="2">
+ <h2>2. 모둠 기록을 펼쳐 보아요</h2>
+ <p>모둠별 표에는 <span class="n">경기 수</span>와 <span class="s">합</span>만 있어요. 세 모둠을 모두 <b>고르게 나누기(평균)</b> 해 보세요.</p>
+ <div class="tabs" id="tabs"></div>
+ <div class="bars" id="bars"></div>
+ <div class="row" style="margin-top:14px"><button class="go" id="levelBtn">고르게 나누기(평균)</button></div>
+ <div class="box" id="unfoldInfo"></div>
+</section>
+
+<section class="stage" data-s="3">
+ <h2>3. 깜빡이는 수는 무엇일까요? <small id="qNum" style="color:var(--mute);font-size:.6em"></small></h2>
+ <div class="scroll" id="qTable"></div>
+ <div class="qopts" id="qopts"><button class="v" data-a="v">자룟값</button><button class="n" data-a="n">자료의 수</button><button class="s" data-a="s">자룟값의 합</button></div>
+ <p class="msg" id="qMsg"></p>
+</section>
+
+<section class="stage" data-s="4">
+ <h2>4. 모둠별 평균을 식으로 구해요</h2>
+ <div class="scroll"><table><tr><th>모둠</th><th>경기 수(번)</th><th>줄넘기 횟수의 합(회)</th></tr><tr><td>윤우네</td><td>4</td><td>80</td></tr><tr><td>지은이네</td><td>5</td><td>110</td></tr><tr><td>건이네</td><td>3</td><td>75</td></tr></table></div>
+ <div id="calc"></div>
+</section>
+
+<section class="stage" data-s="5">
+ <h2>5. 어느 모둠이 가장 잘했을까요?</h2>
+ <p>4번에서 구한 평균을 보고 골라 보세요.</p>
+ <div class="row" id="best"><button data-g="0">윤우네</button><button data-g="1">지은이네</button><button data-g="2">건이네</button></div>
+ <p class="msg" id="bestMsg"></p>
+</section>
+
+<section class="stage" data-s="6">
+ <h2>6. 도전 문제</h2>
+ <p>표 모양이 달라도 <span class="s">합</span>과 <span class="n">자료의 수</span>를 먼저 찾아요.</p>
+ <div id="probs"></div>
+</section>
+
+<section class="stage" data-s="7">
+ <div class="res"><p id="rName" style="margin:0;font-weight:700"></p><div class="score" id="rScore"></div><p style="margin:0">처음에 맞힌 문제 수</p></div>
+ <ul class="rlist" id="rList"></ul>
+ <div class="box" id="rTip"></div>
+ <div class="box" style="background:var(--vL)"><b>배움 확인</b><br>'경기 수'는 자룟값일까요, 자료의 수일까요? 까닭을 넣어 짝에게 설명해 보세요.</div>
+ <p style="text-align:center;font-weight:700">이 화면을 선생님께 보여 주세요!</p>
+ <div class="row" style="justify-content:center"><button id="restart">처음부터 다시 하기</button></div>
+</section>
+
+</main>
+<div class="next"><button class="go" id="nextBtn">시작하기</button></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const stages=[...document.querySelectorAll('.stage')];
+const KEY='sonamu-avg-v1';
+const G=[{name:'윤우네',n:4,s:80,h:[18,24,21,17]},{name:'지은이네',n:5,s:110,h:[25,18,27,20,20]},{name:'건이네',n:3,s:75,h:[22,29,24]}];
+const ALL=265;
+const fresh=()=>({st:0,num:'',name:'',folded:false,lev:[0,0,0],qi:0,q:[],c:[null,null,null],cd:[0,0,0],err:{rev:0,grp:0,all:0,div:0},best:null,p:[null,null,null,null],pd:[0,0,0,0]});
+let S=fresh();
+try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&typeof o.st==='number')S=Object.assign(fresh(),o)}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const Q=[
+ {r:'y',h:2,a:'v',e:'21은 3회 경기 한 번의 기록 → 자룟값!'},
+ {r:'g',row:1,col:1,a:'n',e:'5는 지은이네가 경기를 몇 번 했는지 → 자료의 수!'},
+ {r:'g',row:2,col:2,a:'s',e:'75는 건이네 경기 3번의 기록을 모두 더한 수 → 자룟값의 합!'},
+ {r:'y',h:4,a:'s',e:'80은 18, 24, 21, 17을 모두 더한 합계 → 자룟값의 합!'},
+ {r:'g',row:0,col:2,a:'s',e:'윤우네 80도 경기 4번 기록을 더한 합 → 자룟값의 합!'},
+ {r:'g',row:2,col:1,a:'n',e:'3은 건이네 경기 수 → 자료의 수! 모둠이 3개라서 3인 게 아니에요.'}
+];
+const P=[
+ {q:'반별 공 던지기 기록이에요. 가반의 평균 점수는?',t:'<table><tr><th>반</th><th>점수의 합(점)</th><th>던진 횟수(번)</th></tr><tr><td>가반</td><td>96</td><td>8</td></tr></table>',ans:12,u:'점',h:'이번엔 합이 먼저 나와요! 합 96 ÷ 자료의 수 8'},
+ {q:'민서가 5일 동안 읽은 쪽수예요. 하루 평균 몇 쪽?',t:'<table><tr><th>요일</th><th>월</th><th>화</th><th>수</th><th>목</th><th>금</th></tr><tr><th>쪽수</th><td>30</td><td>25</td><td>40</td><td>35</td><td>20</td></tr></table>',ans:30,u:'쪽',h:'펼친 표예요. 자룟값을 모두 더하고 몇 개인지 세어요.'},
+ {q:'모둠원 6명이 빈 병을 모두 84개 모았어요. 한 명당 평균 몇 개?',t:'<table><tr><th>모둠원 수(명)</th><th>모은 빈 병 수의 합(개)</th></tr><tr><td>6</td><td>84</td></tr></table>',ans:14,u:'개',h:'사람 수가 자료의 수예요.'},
+ {q:'하린이네는 4경기 92회, 서준이네는 5경기 105회. 한 경기 평균이 더 많은 모둠의 평균은?',t:'<table><tr><th>모둠</th><th>경기 수(번)</th><th>횟수의 합(회)</th></tr><tr><td>하린이네</td><td>4</td><td>92</td></tr><tr><td>서준이네</td><td>5</td><td>105</td></tr></table>',ans:23,u:'회',h:'두 모둠의 평균을 각각 구해 비교해요.'}
+];
+
+/* 단계 완료 조건 */
+const done=[
+ ()=>S.num.trim()&&S.name.trim(),
+ ()=>S.folded,
+ ()=>S.lev.every(Boolean),
+ ()=>S.qi>=Q.length,
+ ()=>S.cd.every(Boolean),
+ ()=>S.best===2,
+ ()=>S.pd.every(Boolean),
+ ()=>true
+];
+const labels=['시작하기','다음','다음','다음','다음','다음','결과 보기',''];
+function show(){
+ stages.forEach((s,i)=>s.classList.toggle('on',i===S.st));
+ $('#bar').style.width=(S.st/7*100)+'%';
+ $('#who').textContent=S.name?S.num+'번 '+S.name:'';
+ const nb=$('#nextBtn');nb.parentElement.style.display=S.st===7?'none':'flex';
+ nb.textContent=labels[S.st];nb.disabled=!done[S.st]();
+ ({1:drawFold,2:drawBars,3:drawQ,4:drawCalc,5:drawBest,6:drawProbs,7:drawRes})[S.st]?.();
+ save();
+}
+const refresh=()=>{$('#nextBtn').disabled=!done[S.st]();save()};
+$('#nextBtn').onclick=()=>{if(!done[S.st]())return;S.st++;show();window.scrollTo(0,0)};
+
+/* 0 이름 */
+$('#num').value=S.num;$('#name').value=S.name;
+$('#num').oninput=e=>{S.num=e.target.value;refresh()};
+$('#name').oninput=e=>{S.name=e.target.value;refresh()};
+
+/* 1 접기 */
+const sumDone='정답! 기록 4개를 모두 더하면 <span class="s">총합 80</span>, 기록은 <span class="n">4번</span>이에요. 모둠별 기록표에는 바로 이렇게 <b>총합</b>과 <b>경기 수</b>만 적혀 있어요!';
+let foldNow=S.folded;
+function setFold(f){foldNow=f;$('#fold').classList.toggle('folded',f);$('#foldBtn').textContent=f?'다시 펼쳐 보기':'총합으로 보기'}
+function drawFold(){if(S.folded){$('#sumIn').value=80;$('#foldBtn').hidden=false;setFold(true);$('#foldMsg').className='msg ok';$('#foldMsg').innerHTML=sumDone}}
+function checkSum(){const el=$('#sumIn'),m=$('#foldMsg'),v=+el.value;
+ if(!el.value){m.className='msg bad';m.textContent='답을 써요.';return}
+ if(v===80){S.folded=true;$('#foldBtn').hidden=false;setFold(true);m.className='msg ok';m.innerHTML=sumDone}
+ else if(v===4){m.className='msg bad';m.innerHTML='4는 기록이 몇 개인지(<span class="n">자료의 수</span>)예요. 기록을 모두 더해 봐요.'}
+ else{m.className='msg bad';m.textContent='다시 더해 봐요. 18 + 24부터 차근차근!'}
+ refresh()}
+$('#sumBtn').onclick=checkSum;
+$('#sumIn').addEventListener('keydown',e=>{if(e.key==='Enter')checkSum()});
+$('#foldBtn').onclick=()=>{setFold(!foldNow);if(!foldNow){$('#foldMsg').className='msg';$('#foldMsg').innerHTML='펼치면 <span class="v">자룟값</span> 4개가 보여요. 18 + 24 + 21 + 17 = <span class="s">80</span>'}else{$('#foldMsg').className='msg ok';$('#foldMsg').innerHTML=sumDone}};
+
+/* 2 고르게 */
+let gi=0,lv=false;
+function drawBars(){const g=G[gi],a=g.s/g.n,MAX=32;
+ $('#tabs').innerHTML=G.map((x,i)=>'<button aria-pressed="'+(i===gi)+'" data-i="'+i+'">'+x.name+(S.lev[i]?' ✓':'')+'</button>').join('');
+ $('#bars').innerHTML=(lv?'<div class="avgline" style="bottom:'+(a/MAX*100)+'%"></div>':'')+g.h.map(v=>'<div class="bar" style="height:'+((lv?a:v)/MAX*100)+'%">'+(lv?a:v)+'</div>').join('');
+ $('#unfoldInfo').innerHTML='<b>'+g.name+' 모둠</b><br>막대 <span class="n">'+g.n+'개</span> = 경기 수 = <span class="n">자료의 수</span><br>막대를 모두 쌓으면 <span class="s">'+g.s+'회</span> = <span class="s">자룟값의 합</span>'+(lv?'<p style="font-size:24px;font-weight:900;margin:8px 0 0">'+g.s+' ÷ '+g.n+' = '+a+'(회)</p>':'<p style="margin:8px 0 0">'+g.h.map(v=>'<span class="v">'+v+'</span>').join(' + ')+' = <span class="s">'+g.s+'</span></p>');
+ $('#levelBtn').textContent=lv?'다시 펼치기':'고르게 나누기(평균)'}
+$('#tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;gi=+b.dataset.i;lv=false;drawBars()};
+$('#levelBtn').onclick=()=>{lv=!lv;if(lv)S.lev[gi]=1;drawBars();refresh()};
+
+/* 3 구분 퀴즈 */
+const yTbl=h=>'<table><tr><th>경기</th><th>1회</th><th>2회</th><th>3회</th><th>4회</th><th>합계</th></tr><tr><th>횟수(회)</th>'+[18,24,21,17,80].map((v,i)=>'<td'+(h===i?' class="hl"':'')+'>'+v+'</td>').join('')+'</tr></table>';
+const gTbl=(r,c)=>'<table><tr><th>모둠</th><th>경기 수(번)</th><th>줄넘기 횟수의 합(회)</th></tr>'+G.map((g,i)=>'<tr><td>'+g.name+'</td><td'+(r===i&&c===1?' class="hl"':'')+'>'+g.n+'</td><td'+(r===i&&c===2?' class="hl"':'')+'>'+g.s+'</td></tr>').join('')+'</table>';
+const names={v:'자룟값',n:'자료의 수',s:'자룟값의 합'};
+let qLock=false;
+function drawQ(){if(S.qi>=Q.length){$('#qTable').innerHTML='';$('#qopts').style.display='none';$('#qNum').textContent='';$('#qMsg').className='msg ok';$('#qMsg').textContent='6문제를 모두 풀었어요! 다음으로 가요.';return}
+ const q=Q[S.qi];$('#qTable').innerHTML=q.r==='y'?yTbl(q.h):gTbl(q.row,q.col);$('#qNum').textContent=(S.qi+1)+' / '+Q.length;$('#qopts').style.display='flex';$('#qMsg').textContent='';$('#qMsg').className='msg';qLock=false}
+$('#qopts').onclick=e=>{const b=e.target.closest('button');if(!b||qLock||S.qi>=Q.length)return;const q=Q[S.qi],m=$('#qMsg');
+ if(S.q[S.qi]===undefined||S.q[S.qi]===null)S.q[S.qi]=b.dataset.a===q.a?1:0;
+ if(b.dataset.a===q.a){m.className='msg ok';m.textContent='정답! '+q.e;qLock=true;setTimeout(()=>{S.qi++;drawQ();refresh()},1400)}
+ else{m.className='msg bad';m.textContent=names[b.dataset.a]+'일까요? 한 번의 기록일까, 몇 번인지일까, 모두 더한 것일까?'}save()};
+
+/* 4 식 세우기 */
+function drawCalc(){$('#calc').innerHTML=G.map((g,i)=>'<div class="crow"><b>'+g.name+(S.cd[i]?' ✓':'')+'</b><div class="row"><input inputmode="numeric" id="a'+i+'" aria-label="나누어지는 수"> ÷ <input inputmode="numeric" id="b'+i+'" aria-label="나누는 수"> = <input inputmode="numeric" id="c'+i+'" aria-label="평균"> 회 <button data-i="'+i+'">확인</button></div><p class="msg" id="m'+i+'"></p></div>').join('');
+ G.forEach((g,i)=>{if(S.cd[i]){$('#a'+i).value=g.s;$('#b'+i).value=g.n;$('#c'+i).value=g.s/g.n}})}
+function check(i){const g=G[i],a=+$('#a'+i).value,b=+$('#b'+i).value,c=+$('#c'+i).value,m=$('#m'+i),avg=g.s/g.n;let t,ok=false;
+ if(!$('#a'+i).value||!$('#b'+i).value||!$('#c'+i).value){m.className='msg bad';m.textContent='세 칸을 모두 채워요.';return}
+ if(a===g.s&&b===g.n&&c===avg){ok=true;t='정답! 자룟값의 합 '+g.s+' ÷ 자료의 수 '+g.n+' = '+avg+'(회)'}
+ else if(a===g.n&&b===g.s){t='나누는 순서가 바뀌었어요. 합(큰 수)을 자료의 수로 나눠요.';S.err.rev++}
+ else if(a===ALL){t=ALL+'은 세 모둠 기록을 모두 더한 수예요. '+g.name+' 모둠의 합만 써요.';S.err.all++}
+ else if(a===g.s&&b===3&&g.n!==3){t='3은 모둠의 수예요. '+g.name+'은 경기를 몇 번 했나요?';S.err.grp++}
+ else if(a===g.s&&b!==g.n)t='나누는 수를 다시 봐요. 자료의 수 = '+g.name+'의 경기 수예요.';
+ else if(a!==g.s)t='나누어지는 수는 자룟값의 합이에요. '+g.name+'의 "횟수의 합"을 찾아요.';
+ else{t='식은 맞아요! 나눗셈을 다시 계산해 봐요.';S.err.div++}
+ if(S.c[i]===null)S.c[i]=ok?1:0;
+ if(ok){S.cd[i]=1;$('#calc .crow:nth-child('+(i+1)+') b').textContent=g.name+' ✓'}
+ m.className='msg '+(ok?'ok':'bad');m.textContent=t;refresh()}
+$('#calc').addEventListener('click',e=>{const b=e.target.closest('button');if(b)check(+b.dataset.i)});
+$('#calc').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id)check(+e.target.id.slice(1))});
+
+/* 5 비교 */
+function drawBest(){if(S.best===2)bestMsg(2)}
+function bestMsg(g){const m=$('#bestMsg');
+ if(g===2){m.className='msg ok';m.textContent='정답! 건이네는 한 경기에 평균 25회로 가장 많아요. 경기 수가 다를 땐 총합이 아니라 평균으로 비교해요.'}
+ else if(g===1){m.className='msg bad';m.textContent='지은이네는 총합(110회)이 가장 많지만 경기를 5번이나 했어요. 평균을 비교해 봐요!'}
+ else{m.className='msg bad';m.textContent='윤우네의 평균은 20회예요. 다른 모둠의 평균과 비교해 봐요.'}}
+$('#best').onclick=e=>{const b=e.target.closest('button');if(!b)return;const g=+b.dataset.g;if(S.bestFirst===undefined)S.bestFirst=g===2?1:0;S.best=g===2?2:(S.best===2?2:g);bestMsg(g);refresh()};
+
+/* 6 도전 */
+function drawProbs(){$('#probs').innerHTML=P.map((p,i)=>'<div class="crow"><b>'+(i+1)+'번'+(S.pd[i]?' ✓':'')+'</b><p style="margin:0">'+p.q+'</p><div class="scroll">'+p.t+'</div><div class="row"><input inputmode="numeric" id="p'+i+'" aria-label="'+(i+1)+'번 답"'+(S.pd[i]?' value="'+p.ans+'"':'')+'> '+p.u+' <button data-c="'+i+'">확인</button><button data-h="'+i+'">힌트</button></div><p class="msg" id="pm'+i+'"></p></div>').join('')}
+function checkP(i){const p=P[i],el=$('#p'+i),m=$('#pm'+i);if(!el.value){m.className='msg bad';m.textContent='답을 써요.';return}
+ const ok=+el.value===p.ans;if(S.p[i]===null)S.p[i]=ok?1:0;
+ if(ok){S.pd[i]=1;m.className='msg ok';m.textContent=i===3?'정답! 하린이네 23회 > 서준이네 21회':'정답!';$('#probs .crow:nth-child('+(i+1)+') b').textContent=(i+1)+'번 ✓'}
+ else{m.className='msg bad';m.textContent='다시! 합과 자료의 수를 먼저 찾아봐요.'}refresh()}
+$('#probs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.c)checkP(+b.dataset.c);else{const i=+b.dataset.h,m=$('#pm'+i);m.className='msg';m.textContent='힌트: '+P[i].h}});
+$('#probs').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id)checkP(+e.target.id.slice(1))});
+
+/* 7 결과 */
+function drawRes(){const sum=a=>a.reduce((t,x)=>t+(x||0),0);
+ const q=sum(S.q),c=sum(S.c),b=S.bestFirst||0,p=sum(S.p),tot=q+c+b+p;
+ $('#rName').textContent=S.num+'번 '+S.name;
+ $('#rScore').textContent=tot+' / 14';
+ $('#rList').innerHTML=[['수 구분하기',q,6],['모둠별 평균 식',c,3],['가장 잘한 모둠',b,1],['도전 문제',p,4]].map(r=>'<li><span>'+r[0]+'</span><span>'+r[1]+' / '+r[2]+'</span></li>').join('');
+ const tips=[];
+ if(S.err.rev)tips.push('나누는 순서를 바꾼 적이 있어요. <span class="s">합</span> ÷ <span class="n">수</span> 순서를 기억해요.');
+ if(S.err.grp)tips.push('모둠의 수(3)로 나눈 적이 있어요. <span class="n">자료의 수</span>는 그 모둠의 경기 수예요.');
+ if(S.err.all)tips.push('다른 모둠 기록까지 더한 적이 있어요. 한 모둠의 합만 써요.');
+ if(S.err.div)tips.push('식은 맞았는데 나눗셈에서 실수했어요. 계산을 한 번 더 확인해요.');
+ $('#rTip').innerHTML='<b>나의 실수 돌아보기</b><br>'+(tips.length?tips.join('<br>'):'실수 없이 잘 해냈어요! 👏')}
+$('#restart').onclick=()=>{S=fresh();setFold(false);$('#foldBtn').hidden=true;$('#sumIn').value='';$('#foldMsg').className='msg';$('#foldMsg').innerHTML='지금은 <span class="v">자룟값</span> 4개가 하나하나 보여요. 모두 더하면 얼마일까요?';gi=0;lv=false;$('#num').value='';$('#name').value='';show();window.scrollTo(0,0)};
+
+show();
+}
+</script>
+</body>
+</html>
